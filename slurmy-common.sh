@@ -2,6 +2,10 @@
 
 die() { echo "$*" >&2; exit 1; }
 
+# Print the ascii.txt banner (next to the scripts) when a script starts; skip it if missing.
+BANNER_FILE="$(dirname -- "${BASH_SOURCE[0]}")/ascii.txt"
+[[ -f "$BANNER_FILE" ]] && cat -- "$BANNER_FILE"
+
 # Split the command line: --config FILE, --dir DIR, --env NAME; everything else goes to sbatch.
 parse_args() {
   SBATCH_ARGS=()
