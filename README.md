@@ -1,5 +1,9 @@
 # slurmella
 
+<p align="center">
+  <img src="slurmella_icon.png" alt="slurmella icon" width="420">
+</p>
+
 Run JupyterLab or VS Code on an HPC compute node through Slurm, and use it from the browser on your own computer.
 
 | Script | What it starts | Opens |
@@ -18,6 +22,7 @@ Each script:
 7. waits more to make sure YOU are ready for the server too;
 8. almost done, just relax;
 9. opens the page in your browser.
+10. "Apri tutto! Slurmella!"
 
 Press **Ctrl+C** to stop: the job is cancelled and the tunnel closed. The job also ends at its time limit and you can go home.
 
@@ -70,7 +75,7 @@ Adjust `PARTITION`, `CPUS`, `MEM`, `TIME`, ... to what you usually need. These a
 PARTITION=long ./jupy-slurmy.sh                      # any config key, as an environment variable
 ```
 
-PS: if you're lazy just ask claude how to generate an SSH key so that you don't have to type your password every time.
+PS: if you're lazy just ask claude how to generate an SSH key for the master node so that you don't have to type your password every time.
 
 ## 3. Use
 
