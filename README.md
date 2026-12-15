@@ -109,6 +109,10 @@ Options (same for both scripts):
 # another partition?
 ./jupy-slurmy.sh --partition=cpu
 
+# GPU partition: one GPU is requested by default, ask for more with --gres
+./jupy-slurmy.sh --partition=gpu
+./jupy-slurmy.sh --partition=gpu --gres=gpu:2
+
 # JupyterLab and VS Code at the same time: they use different local ports already
 ./jupy-slurmy.sh &
 ./visual-slurmy.sh
@@ -124,6 +128,7 @@ Try to not run two sessions of the same tool at once, but if you must, give the 
 |---|---|---|---|
 | `MASTER` | common | `user@address` of the master node | Set it once in the config file since it's not gonna change.
 | `PARTITION` | common | Slurm partition (`short`, `long`, `cpu`, `gpu`) | If you're here you're testing or developing so you wanna use the `short`  partition. 
+| `GRES` | common | GPUs requested, e.g. `gpu:1` (the default) or `gpu:TYPE:1` | Only used on the `gpu` partition, which rejects jobs that don't request a GPU (`QOSMinGRES`). On other partitions use the `--gres` option.
 | `CPUS` | common | CPUs requested | -
 | `MEM` | common | Memory requested, e.g. `32G` | -
 | `TIME` | common | Time limit, e.g. `04:00:00` | -

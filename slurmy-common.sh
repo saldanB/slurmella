@@ -41,10 +41,10 @@ load_config() {
   [[ -f "${SLURMY_CONF:-}" ]] || die "Config file not found: ${SLURMY_CONF:-~/.config/slurmy.conf or $script_dir/slurmy.conf}"
 
   local -A from_env=()
-  for k in "${keys[@]}" WORKDIR; do [[ -n "${!k+x}" ]] && from_env[$k]=1; done
+  for k in "${keys[@]}" WORKDIR GRES; do [[ -n "${!k+x}" ]] && from_env[$k]=1; done
 
   while IFS=$'\t' read -r k v; do
-    [[ " ${keys[*]} WORKDIR " == *" $k "* ]] || { echo "Warning: unknown key '$k' in $SLURMY_CONF" >&2; continue; }
+    [[ " ${keys[*]} WORKDIR GRES " == *" $k "* ]] || { echo "Warning: unknown key '$k' in $SLURMY_CONF" >&2; continue; }
     [[ -n "${from_env[$k]:-}" ]] || printf -v "$k" '%s' "$v"
   done < <(awk -v want="$section" '
     /^[[:space:]]*([#;]|$)/ { next }
@@ -60,6 +60,7 @@ load_config() {
   [[ -n "$CLI_CONDA_ENV" ]] && CONDA_ENV="$CLI_CONDA_ENV"
   for k in "${keys[@]}"; do [[ -n "${!k:-}" ]] || die "Missing '$k' in $SLURMY_CONF"; done
   WORKDIR="${WORKDIR:-}"
+  GRES="${GRES:-gpu:1}"
   [[ -n "$HAS_CLI_WORKDIR" ]] && WORKDIR="$CLI_WORKDIR"
   return 0
 }
@@ -99,10 +100,28 @@ resolve_workdir() {
   echo "Folder: $REMOTE_DIR"
 }
 
+# Print the GRES to request, if any. The QOS of the gpu partition rejects jobs that do not ask for
+# a GPU (QOSMinGRES), so GRES is added there unless the CLI sbatch args already request GPUs.
+default_gres() {
+  local partition="$PARTITION" prev="" a
+  for a in ${SBATCH_ARGS[@]+"${SBATCH_ARGS[@]}"}; do
+    case "$prev" in -p|--partition) partition="$a" ;; esac
+    case "$a" in
+      --gres|--gres=*|--gpus|--gpus=*|--gpus-per-*|-G*) return 0 ;;
+      --partition=*) partition="${a#*=}" ;;
+      -p?*)          partition="${a#-p}" ;;
+    esac
+    prev="$a"
+  done
+  [[ "$partition" != gpu ]] || echo "$GRES"
+}
+
 # Submit a job whose body is read from stdin. The body runs in REMOTE_DIR, with the conda env
 # active, and must write "HOST PORT" to ~/.PREFIX-$SLURM_JOB_ID.info. CLI sbatch args win.
 submit_job() {
-  local cmd="sbatch --parsable" a
+  local cmd="sbatch --parsable" a gres
+  gres=$(default_gres)
+  [[ -z "$gres" ]] || cmd+=" --gres=$(printf '%q' "$gres")"
   for a in ${SBATCH_ARGS[@]+"${SBATCH_ARGS[@]}"}; do cmd+=" $(printf '%q' "$a")"; done
   JOBID=$({
     cat <<HEADER
